@@ -407,7 +407,7 @@ function build(){
     if(big)dr.push({k:'c',t:'카보플라틴 #'+n});
     var note= w===0?'12월 1일부터 입원 중 · 포트 넣고 첫 주사': w===1?'낮 항암 · 낮병동 외래 당일 (병원 안내지 확인 · 그날 집에 와요)': big?'전날 입원 → 오늘 주사 3종 (키트루다·파클리탁셀·카보플라틴)':'낮 항암 · 당일 반나절 (입원 없이 그날 집에 와요)';
     if(big&&w>0)L.push({id:'h'+(w+1),ph:1,base:add(add(START,7*w),-1),title:'입원 (내일 주사 3종)',drugs:[{k:'h',t:'입원'}],note:'주사 맞기 전날 입원해요',prep:PREP_H,link:'p'+(w+1),off:-1});
-    if(w===6)L.push({id:'o1',ph:1,fix:1,base:'2027-01-13',title:'외래 진료 · 오전 10시',drugs:[],note:'외과(유방암센터) 홍수지 교수님 · 별관B 4층 여성암병원',prep:['신분증·진료카드','오전 10시 · 조금 일찍 도착','궁금한 것 적어 가기 (부작용·다음 일정)']});
+    if(w===6)L.push({id:'o1',ph:1,fix:1,base:'2027-01-13',title:'🧬 유전자 검사 외래 · 오전 10시',drugs:[],note:'외과(유방암센터) 홍수지 교수님 · 별관B 4층 여성암병원 · 유전자 검사 진료',prep:['신분증·진료카드','오전 10시 · 조금 일찍 도착','궁금한 것 적어 가기 (부작용·다음 일정)']});
     L.push({id:'p'+(w+1),ph:1,base:add(START,7*w),title:(w+1)+'주차 · '+(Math.floor(w/3)+1)+'번째 묶음',drugs:dr,note:note,big:big,prep:PREP_P,main:1});
   }
   var A=add(START,84);
