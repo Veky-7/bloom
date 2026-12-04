@@ -119,6 +119,20 @@ input,textarea,select{font:inherit;color:inherit}
 .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:13px;color:var(--soft)}
 .legend span{display:inline-flex;align-items:center;gap:4px}
 .legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+/* 달력 아래 이번 달 요약 */
+.csum h3{font-size:18px;margin-bottom:2px}
+.csum .sub{font-size:13px;color:var(--soft);margin-bottom:10px}
+.sb-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sb-tile{border-radius:16px;padding:10px 6px;text-align:center;background:var(--main3)}
+.sb-tile .e{font-size:22px}.sb-tile b{display:block;font-family:'Jua';font-size:22px;font-weight:400;line-height:1.1}
+.sb-tile small{font-size:12px;color:var(--soft)}
+.sb-tile.k{background:var(--sky2)}.sb-tile.h{background:#f3eee9}.sb-tile.r{background:var(--mint2)}
+.sb-lab{font-family:'Jua';font-size:15px;margin:4px 2px 6px}
+.sb-next{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--bg);margin-bottom:6px;width:100%;text-align:left}
+.sb-dd{flex:none;min-width:46px;text-align:center;font-family:'Jua';font-size:15px;color:#fff;background:var(--main);border-radius:12px;padding:5px 6px}
+.sb-dd.far{background:var(--main2);color:var(--ink)}
+.sb-moods{display:flex;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:14px;background:var(--bg);font-size:14px}
+.sb-moods span{display:inline-flex;align-items:center;gap:2px}
 /* 기록 */
 .moods{display:flex;justify-content:space-between;gap:4px}
 .moods button{flex:1;font-size:28px;padding:6px 0;border-radius:16px;background:var(--bg);border:2px solid transparent;display:flex;flex-direction:column;align-items:center}
@@ -254,6 +268,7 @@ details.drug ul{margin:8px 0 0;padding-left:18px;font-size:15px}
       <span>😊 그날 기분</span>
     </div>
   </div>
+  <div class="card csum" id="calSum"></div>
   <p class="muted" style="margin:0 4px">날짜를 누르면 그날 기록을 쓸 수 있어요.</p>
 </section>
 
@@ -523,6 +538,26 @@ function renderCal(){
     if(i>=34&&d.getMonth()!==calM&&d.getDay()===6)break;
   }
   document.getElementById('calGrid').innerHTML=h;
+  renderCalSum();
+}
+function renderCalSum(){
+  var L=build(),t=today(),pre=calY+'-'+('0'+(calM+1)).slice(-2),M=(calM+1)+'월';
+  var ev=L.filter(function(s){return s.date&&s.date.slice(0,7)===pre}).sort(function(a,b){return a.date<b.date?-1:1});
+  var isH=function(s){return s.title.indexOf('입원')===0||s.drugs.some(function(x){return x.k==='h'})};
+  var inj=ev.filter(function(s){return s.drugs.length&&s.ph>0&&!isH(s)}),hos=ev.filter(isH);
+  var recs=Object.keys(S.diary).filter(function(k){var d=S.diary[k];return k.slice(0,7)===pre&&d&&(d.mood!=null||d.temp||(d.sym&&d.sym.length)||d.water||d.note)});
+  var dd=function(d){var n=diff(t,d);return n===0?'오늘':'D-'+n};
+  var h='<h3>✨ '+M+' 요약</h3><div class="sub">이번 달에 있는 일과 내 기록을 모아 봤어요</div>';
+  h+='<div class="sb-tiles"><div class="sb-tile k"><div class="e">💉</div><b>'+inj.length+'번</b><small>주사 (다녀옴 '+inj.filter(function(s){return S.checks[s.id]}).length+')</small></div>'+
+     '<div class="sb-tile h"><div class="e">🏥</div><b>'+hos.length+'번</b><small>입원</small></div>'+
+     '<div class="sb-tile r"><div class="e">📒</div><b>'+recs.length+'일</b><small>기록한 날</small></div></div>';
+  var up=ev.filter(function(s){return s.date>=t&&!S.checks[s.id]}).slice(0,3);
+  h+='<div class="sb-lab">⏰ 다가오는 일정</div>';
+  h+=up.length?up.map(function(s){var n=diff(t,s.date);return '<button class="sb-next" onclick="openDiary(\''+s.date+'\')"><div class="sb-dd'+(n>7?' far':'')+'">'+dd(s.date)+'</div><div style="min-width:0"><div class="jua" style="font-size:15px">'+pretty(s.date)+' ('+wd(s.date)+')</div><div style="font-size:14px">'+esc(s.title)+'</div></div></button>'}).join(''):'<div class="muted" style="margin:0 2px 6px">'+(pre<t.slice(0,7)?'지난 달이에요':'이번 달 남은 일정이 없어요')+'</div>';
+  var cnt=[0,0,0,0,0],hot=0;recs.forEach(function(k){var d=S.diary[k];if(d.mood!=null)cnt[d.mood]++;if(parseFloat(d.temp)>=37.5)hot++;});
+  var mo=MOOD.map(function(mm,i){return cnt[i]?'<span>'+mm[0]+' '+cnt[i]+'일</span>':''}).join('');
+  h+='<div class="sb-lab" style="margin-top:10px">💗 이번 달 내 기분</div><div class="sb-moods">'+(mo||'<span class="muted">아직 기분 기록이 없어요</span>')+(hot?'<span style="color:var(--red)">🌡️ 37.5℃ 넘은 날 '+hot+'일</span>':'')+'</div>';
+  document.getElementById('calSum').innerHTML=h;
 }
 
 /* ───── 기록 ───── */
