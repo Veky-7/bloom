@@ -658,6 +658,12 @@ function confetti(){var c=document.createElement('div');c.className='confetti';v
 function renderAll(){renderThemes();renderHome();renderSched();renderCal();if(document.getElementById('pg-diary').classList.contains('on'))renderDiary();
   document.getElementById('setName').value=S.name==='해민'?'':S.name;document.getElementById('setPhone').value=S.phone||'';}
 renderAll();
+/* 새 판이 올라가면 앱을 열 때 저절로 바꿔 끼운다 (아이폰 홈 화면 앱은 옛 화면을 오래 들고 있음) */
+var VER='20261204163222';
+function chkUpd(){if(!/github\.io$/.test(location.hostname)||!window.fetch)return;
+  fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(x){
+    var m=x.match(/var VER='(\d+)'/);if(m&&m[1]!==VER&&m[1]>VER)location.replace('./?v='+m[1]);}).catch(function(){});}
+chkUpd();document.addEventListener('visibilitychange',function(){if(!document.hidden)chkUpd()});
 </script>
 </body>
 </html>
