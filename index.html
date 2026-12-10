@@ -95,7 +95,7 @@ input,textarea,select{font:inherit;color:inherit}
 .mrow .e{font-size:22px}.mrow .t{flex:1;line-height:1.35}.mrow .t small{color:var(--soft);font-size:12.5px}
 .mrow .a{font-family:'Jua';font-size:16px;white-space:nowrap}.mrow .a.in{color:#3e8f76}
 .mrow .x{color:var(--soft);font-size:16px;padding:4px 6px}
-.mrow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:box-shadow .15s}
+.mrow{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:box-shadow .15s}
 .mrow.drag{position:relative;z-index:5;box-shadow:0 10px 26px rgba(120,60,60,.28);background:#fffaf8;transition:none}
 .mgrp.dragging .mrow:not(.drag){transition:transform .12s}
 .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20;backdrop-filter:blur(6px)}
@@ -334,17 +334,18 @@ details.drug ul{margin:8px 0 0;padding-left:18px;font-size:15px}
 <section class="pg" id="pg-money">
   <div class="title"><h2>💰 치료비 기록</h2></div>
   <p class="muted" style="margin:0 4px 8px">병원비·약값·서류 송달료처럼 나간 돈, 보험금·환급처럼 들어온 돈을 적어 두면 한눈에 모여요. 영수증 받은 날 바로 적어요.</p>
-  <div class="card mform">
+  <div class="card mform" id="mForm">
+    <div id="mEditBar" style="display:none;background:var(--main3);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14.5px">✏️ 적어 둔 기록을 고치는 중이에요</div>
     <div class="mio"><button class="out on" id="mOut" onclick="mSetIO('out')">💸 나간 돈</button><button class="in" id="mIn" onclick="mSetIO('in')">💗 들어온 돈</button></div>
     <div class="mcats" id="mCats"></div>
     <label>날짜</label><input type="date" id="mDate">
     <label>무엇에? (예: 12/3 항암 외래 수납, 진단서 등기 송달료)</label><input id="mItem" placeholder="내용">
     <label>금액 (원)</label><input id="mAmt" inputmode="numeric" placeholder="0" oninput="mFmt(this)">
     <label>메모 (선택 · 영수증 번호, 보험 청구했는지 등)</label><input id="mMemo" placeholder="">
-    <div class="row" style="margin-top:12px"><button class="btn" style="width:100%" onclick="mAdd()">✏️ 적기</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn" style="width:100%" id="mSave" onclick="mAdd()">✏️ 적기</button><button class="btn" id="mCancelBtn" style="width:100%;margin-top:8px;display:none;background:#fff;color:var(--ink);border:1.5px solid var(--line)" onclick="mEditOff()">고치지 않고 닫기</button></div>
   </div>
   <div class="card" id="mSum"></div>
-  <p class="muted" style="margin:0 4px 6px;font-size:13px">✋ 카드를 꾹 누르고 있다가 위아래로 옮기면 같은 달 안에서 순서를 바꿀 수 있어요.</p>
+  <p class="muted" style="margin:0 4px 6px;font-size:13px">👆 카드를 톡 누르면 고칠 수 있고, ✋ 꾹 누르고 있다가 위아래로 옮기면 같은 달 안에서 순서를 바꿀 수 있어요.</p>
   <div id="mList"></div>
 </section>
 
@@ -696,7 +697,7 @@ function restoreText(){try{var t=JSON.parse(document.getElementById('pasteIn').v
 /* ───── 💰 치료비 ───── */
 var MCAT={out:[['병원비','🏥'],['약값','💊'],['검사비','🔬'],['서류·송달료','📮'],['교통·주차','🚕'],['생활용품','🧢'],['기타','📝']],
           in:[['보험금','🛡️'],['환급·지원금','🏛️'],['기타','📝']]};
-var mIO='out',mCat='병원비',mDel=null;
+var mIO='out',mCat='병원비',mDel=null,mEditId=null;
 function mList_(){if(!S.money)S.money=[];return S.money}
 function won(n){return (n||0).toLocaleString('ko-KR')+'원'}
 function mFmt(e){var v=e.value.replace(/[^0-9]/g,'');e.value=v?(+v).toLocaleString('ko-KR'):''}
@@ -705,11 +706,22 @@ function mCatsDraw(){document.getElementById('mCats').innerHTML=MCAT[mIO].map(fu
 function mIcon(io,cat){var L=MCAT[io]||[];for(var i=0;i<L.length;i++)if(L[i][0]===cat)return L[i][1];return '📝'}
 function mAdd(){var a=+document.getElementById('mAmt').value.replace(/[^0-9]/g,''),it=document.getElementById('mItem').value.trim(),d=document.getElementById('mDate').value||today();
   if(!a){toast('금액을 적어 주세요');return}
+  if(mEditId){var x=mList_().filter(function(q){return q.id===mEditId})[0];
+    if(x){if(x.date.slice(0,7)!==d.slice(0,7)){var mo2=mList_().filter(function(q){return q!==x&&q.date.slice(0,7)===d.slice(0,7)&&q.ord!=null});delete x.ord;if(mo2.length)x.ord=Math.min.apply(null,mo2.map(function(q){return q.ord}))-1}
+      x.date=d;x.io=mIO;x.cat=mCat;x.item=it||mCat;x.amt=a;x.memo=document.getElementById('mMemo').value.trim();save()}
+    mEditOff();renderMoney();toast('고쳤어요 ✓');return}
   var mo_=mList_().filter(function(x){return x.date.slice(0,7)===d.slice(0,7)&&x.ord!=null}),top_=mo_.length?Math.min.apply(null,mo_.map(function(x){return x.ord}))-1:null;
   var nx={id:Date.now().toString(36),date:d,io:mIO,cat:mCat,item:it||mCat,amt:a,memo:document.getElementById('mMemo').value.trim()};if(top_!=null)nx.ord=top_;
   mList_().push(nx);
   save();document.getElementById('mAmt').value='';document.getElementById('mItem').value='';document.getElementById('mMemo').value='';renderMoney();toast('적었어요 ✓')}
-function mRm(id){if(mDel!==id){mDel=id;toast('한 번 더 누르면 지워져요');setTimeout(function(){if(mDel===id)mDel=null},2500);return}
+function mEdit(id){var x=mList_().filter(function(q){return q.id===id})[0];if(!x)return;mEditId=id;
+  mIO=x.io;mCat=x.cat;document.getElementById('mOut').classList.toggle('on',mIO==='out');document.getElementById('mIn').classList.toggle('on',mIO==='in');mCatsDraw();
+  document.getElementById('mDate').value=x.date;document.getElementById('mItem').value=x.item||'';document.getElementById('mAmt').value=(x.amt||0).toLocaleString('ko-KR');document.getElementById('mMemo').value=x.memo||'';
+  document.getElementById('mSave').textContent='✅ 고친 대로 저장';document.getElementById('mCancelBtn').style.display='block';document.getElementById('mEditBar').style.display='block';
+  document.getElementById('mForm').scrollIntoView({behavior:'smooth',block:'start'})}
+function mEditOff(){mEditId=null;document.getElementById('mSave').textContent='✏️ 적기';document.getElementById('mCancelBtn').style.display='none';document.getElementById('mEditBar').style.display='none';
+  ['mAmt','mItem','mMemo'].forEach(function(k){document.getElementById(k).value=''});document.getElementById('mDate').value=today()}
+function mRm(id){if(mEditId===id)mEditOff();if(mDel!==id){mDel=id;toast('한 번 더 누르면 지워져요');setTimeout(function(){if(mDel===id)mDel=null},2500);return}
   S.money=mList_().filter(function(x){return x.id!==id});mDel=null;save();renderMoney();toast('지웠어요')}
 function mSort(a,b){var ma=a.date.slice(0,7),mb=b.date.slice(0,7);if(ma!==mb)return ma<mb?1:-1;
   var ha=a.ord!=null,hb=b.ord!=null;if(ha&&hb&&a.ord!==b.ord)return a.ord-b.ord;if(ha!==hb)return ha?1:-1;
@@ -736,7 +748,7 @@ function mMove(y){var d=mDrag,r=d.r,dy=y-d.y0,n,p,h;
   n=r.nextElementSibling;if(n&&dy>0){h=n.offsetHeight+6;if(dy>h/2){r.parentNode.insertBefore(n,r);d.y0+=h;dy-=h}}
   p=r.previousElementSibling;if(p&&dy<0){h=p.offsetHeight+6;if(-dy>h/2){r.parentNode.insertBefore(r,p);d.y0-=h;dy+=h}}
   r.style.transform='translateY('+dy+'px)'}
-function mEnd(){var d=mDrag;if(!d)return;clearTimeout(d.tm);if(!d.on){mDrag=null;return}
+function mEnd(){var d=mDrag;if(!d)return;clearTimeout(d.tm);if(!d.on){mDrag=null;return}window.mDragEnd=Date.now();
   var ids=[].slice.call(d.r.parentNode.querySelectorAll('.mrow')).map(function(e){return e.getAttribute('data-id')}),moved=false;
   mList_().forEach(function(x){var i=ids.indexOf(x.id);if(i>=0){if(x.ord!==i)moved=true;x.ord=i}});
   mDrag=null;save();renderMoney();if(moved)toast('순서를 바꿨어요 ✓')}
@@ -744,6 +756,7 @@ function mEnd(){var d=mDrag;if(!d)return;clearTimeout(d.tm);if(!d.on){mDrag=null
   box.addEventListener('touchstart',function(e){var r=e.target.closest&&e.target.closest('.mrow');if(!r||e.target.closest('.x')||e.touches.length>1)return;mPress(r,e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
   box.addEventListener('touchmove',function(e){if(!mDrag)return;var t=e.touches[0];if(mDrag.on){e.preventDefault();mMove(t.clientY)}else if(Math.abs(t.clientY-mDrag.y0)>8||Math.abs(t.clientX-mDrag.x0)>8)mCancel()},{passive:false});
   box.addEventListener('touchend',mEnd);box.addEventListener('touchcancel',mEnd);
+  box.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('.mrow');if(!r||e.target.closest('.x'))return;if(Date.now()-(window.mDragEnd||0)<500)return;mEdit(r.getAttribute('data-id'))});
   box.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.mrow'))e.preventDefault()});
   box.addEventListener('mousedown',function(e){var r=e.target.closest&&e.target.closest('.mrow');if(!r||e.button||e.target.closest('.x'))return;mPress(r,e.clientX,e.clientY)});
   document.addEventListener('mousemove',function(e){if(!mDrag)return;if(mDrag.on){e.preventDefault();mMove(e.clientY)}else if(Math.abs(e.clientY-mDrag.y0)>8||Math.abs(e.clientX-mDrag.x0)>8)mCancel()});
@@ -760,7 +773,7 @@ function renderAll(){renderThemes();renderHome();renderSched();renderCal();if(do
   document.getElementById('setName').value=S.name==='해민'?'':S.name;document.getElementById('setPhone').value=S.phone||'';}
 renderAll();
 /* 새 판이 올라가면 앱을 열 때 저절로 바꿔 끼운다 (아이폰 홈 화면 앱은 옛 화면을 오래 들고 있음) */
-var VER='20261210184532';
+var VER='20261210185246';
 function chkUpd(){if(!/github\.io$/.test(location.hostname)||!window.fetch)return;
   fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(x){
     var m=x.match(/var VER='(\d+)'/);if(m&&m[1]!==VER&&m[1]>VER)location.replace('./?v='+m[1]);}).catch(function(){});}
