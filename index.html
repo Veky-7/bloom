@@ -80,6 +80,8 @@ input,textarea,select{font:inherit;color:inherit}
 .mio button.on.out{background:var(--red2);border-color:var(--red)}
 .mio button.on.in{background:var(--mint2);border-color:var(--mint)}
 .mform input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;margin-top:4px;background:#fff;font-family:inherit;color:var(--ink)}
+.mform input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;min-height:46px;line-height:24px}
+.mform input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .mform label{display:block;font-size:14px;color:var(--soft);margin-top:10px}
 .mtot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center}
 .mtot div{border-radius:14px;padding:10px 4px}
@@ -728,7 +730,7 @@ function renderAll(){renderThemes();renderHome();renderSched();renderCal();if(do
   document.getElementById('setName').value=S.name==='해민'?'':S.name;document.getElementById('setPhone').value=S.phone||'';}
 renderAll();
 /* 새 판이 올라가면 앱을 열 때 저절로 바꿔 끼운다 (아이폰 홈 화면 앱은 옛 화면을 오래 들고 있음) */
-var VER='20261210154807';
+var VER='20261210155045';
 function chkUpd(){if(!/github\.io$/.test(location.hostname)||!window.fetch)return;
   fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(x){
     var m=x.match(/var VER='(\d+)'/);if(m&&m[1]!==VER&&m[1]>VER)location.replace('./?v='+m[1]);}).catch(function(){});}
