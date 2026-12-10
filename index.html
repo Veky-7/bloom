@@ -95,6 +95,9 @@ input,textarea,select{font:inherit;color:inherit}
 .mrow .e{font-size:22px}.mrow .t{flex:1;line-height:1.35}.mrow .t small{color:var(--soft);font-size:12.5px}
 .mrow .a{font-family:'Jua';font-size:16px;white-space:nowrap}.mrow .a.in{color:#3e8f76}
 .mrow .x{color:var(--soft);font-size:16px;padding:4px 6px}
+.mrow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:box-shadow .15s}
+.mrow.drag{position:relative;z-index:5;box-shadow:0 10px 26px rgba(120,60,60,.28);background:#fffaf8;transition:none}
+.mgrp.dragging .mrow:not(.drag){transition:transform .12s}
 .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20;backdrop-filter:blur(6px)}
 .nav .in{display:flex;max-width:520px;width:100%}
 .nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;color:var(--soft);padding:4px 0;border-radius:14px}
@@ -341,6 +344,7 @@ details.drug ul{margin:8px 0 0;padding-left:18px;font-size:15px}
     <div class="row" style="margin-top:12px"><button class="btn" style="width:100%" onclick="mAdd()">✏️ 적기</button></div>
   </div>
   <div class="card" id="mSum"></div>
+  <p class="muted" style="margin:0 4px 6px;font-size:13px">✋ 카드를 꾹 누르고 있다가 위아래로 옮기면 같은 달 안에서 순서를 바꿀 수 있어요.</p>
   <div id="mList"></div>
 </section>
 
@@ -701,11 +705,16 @@ function mCatsDraw(){document.getElementById('mCats').innerHTML=MCAT[mIO].map(fu
 function mIcon(io,cat){var L=MCAT[io]||[];for(var i=0;i<L.length;i++)if(L[i][0]===cat)return L[i][1];return '📝'}
 function mAdd(){var a=+document.getElementById('mAmt').value.replace(/[^0-9]/g,''),it=document.getElementById('mItem').value.trim(),d=document.getElementById('mDate').value||today();
   if(!a){toast('금액을 적어 주세요');return}
-  mList_().push({id:Date.now().toString(36),date:d,io:mIO,cat:mCat,item:it||mCat,amt:a,memo:document.getElementById('mMemo').value.trim()});
+  var mo_=mList_().filter(function(x){return x.date.slice(0,7)===d.slice(0,7)&&x.ord!=null}),top_=mo_.length?Math.min.apply(null,mo_.map(function(x){return x.ord}))-1:null;
+  var nx={id:Date.now().toString(36),date:d,io:mIO,cat:mCat,item:it||mCat,amt:a,memo:document.getElementById('mMemo').value.trim()};if(top_!=null)nx.ord=top_;
+  mList_().push(nx);
   save();document.getElementById('mAmt').value='';document.getElementById('mItem').value='';document.getElementById('mMemo').value='';renderMoney();toast('적었어요 ✓')}
 function mRm(id){if(mDel!==id){mDel=id;toast('한 번 더 누르면 지워져요');setTimeout(function(){if(mDel===id)mDel=null},2500);return}
   S.money=mList_().filter(function(x){return x.id!==id});mDel=null;save();renderMoney();toast('지웠어요')}
-function renderMoney(){var L=mList_().slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1)});
+function mSort(a,b){var ma=a.date.slice(0,7),mb=b.date.slice(0,7);if(ma!==mb)return ma<mb?1:-1;
+  var ha=a.ord!=null,hb=b.ord!=null;if(ha&&hb&&a.ord!==b.ord)return a.ord-b.ord;if(ha!==hb)return ha?1:-1;
+  return a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1)}
+function renderMoney(){var L=mList_().slice().sort(mSort);
   var o=0,n=0,by={};L.forEach(function(x){if(x.io==='in')n+=x.amt;else{o+=x.amt;by[x.cat]=(by[x.cat]||0)+x.amt}});
   var mx=0;for(var k in by)mx=Math.max(mx,by[k]);
   var h='<div class="mtot"><div style="background:var(--red2)">나간 돈<b>'+won(o)+'</b></div><div style="background:var(--mint2)">들어온 돈<b>'+won(n)+'</b></div><div style="background:var(--main3)">내가 낸 돈<b>'+won(Math.max(o-n,0))+'</b></div></div>';
@@ -713,11 +722,32 @@ function renderMoney(){var L=mList_().slice().sort(function(a,b){return a.date<b
   else h+='<p class="muted" style="margin:12px 0 0;text-align:center">아직 적은 게 없어요. 위에서 첫 영수증을 적어 보세요 🌷</p>';
   document.getElementById('mSum').innerHTML=h;
   var g='',cur='',mo=0,mi=0,buf='';
-  function flush(){if(cur)g+='<div class="mmon"><span>'+(+cur.slice(5))+'월</span><span class="muted" style="font-family:inherit;font-size:13px">나감 '+won(mo)+(mi?' · 들어옴 '+won(mi):'')+'</span></div>'+buf}
+  function flush(){if(cur)g+='<div class="mmon"><span>'+(+cur.slice(5))+'월</span><span class="muted" style="font-family:inherit;font-size:13px">나감 '+won(mo)+(mi?' · 들어옴 '+won(mi):'')+'</span></div><div class="mgrp">'+buf+'</div>'}
   L.forEach(function(x){var m=x.date.slice(0,7);if(m!==cur){flush();cur=m;mo=0;mi=0;buf=''}
     if(x.io==='in')mi+=x.amt;else mo+=x.amt;
-    buf+='<div class="mrow"><span class="e">'+mIcon(x.io,x.cat)+'</span><div class="t">'+esc(x.item)+'<br><small>'+(+x.date.slice(5,7))+'/'+(+x.date.slice(8))+' · '+esc(x.cat)+(x.memo?' · '+esc(x.memo):'')+'</small></div><span class="a'+(x.io==='in'?' in':'')+'">'+(x.io==='in'?'+':'−')+won(x.amt)+'</span><button class="x" onclick="mRm(\''+x.id+'\')">✕</button></div>'});
+    buf+='<div class="mrow" data-id="'+x.id+'"><span class="e">'+mIcon(x.io,x.cat)+'</span><div class="t">'+esc(x.item)+'<br><small>'+(+x.date.slice(5,7))+'/'+(+x.date.slice(8))+' · '+esc(x.cat)+(x.memo?' · '+esc(x.memo):'')+'</small></div><span class="a'+(x.io==='in'?' in':'')+'">'+(x.io==='in'?'+':'−')+won(x.amt)+'</span><button class="x" onclick="mRm(\''+x.id+'\')">✕</button></div>'});
   flush();document.getElementById('mList').innerHTML=g;}
+/* ✋ 꾹 눌러 순서 바꾸기 (같은 달 안에서) — 언니 12/10 */
+var mDrag=null;
+function mPress(r,x,y){mCancel();mDrag={r:r,x0:x,y0:y,on:false,tm:setTimeout(mStart,450)}}
+function mCancel(){if(mDrag){clearTimeout(mDrag.tm);if(mDrag.on){mDrag.r.classList.remove('drag');mDrag.r.style.transform='';mDrag.r.parentNode.classList.remove('dragging')}}mDrag=null}
+function mStart(){var d=mDrag;if(!d)return;d.on=true;d.r.classList.add('drag');d.r.parentNode.classList.add('dragging');if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}
+function mMove(y){var d=mDrag,r=d.r,dy=y-d.y0,n,p,h;
+  n=r.nextElementSibling;if(n&&dy>0){h=n.offsetHeight+6;if(dy>h/2){r.parentNode.insertBefore(n,r);d.y0+=h;dy-=h}}
+  p=r.previousElementSibling;if(p&&dy<0){h=p.offsetHeight+6;if(-dy>h/2){r.parentNode.insertBefore(r,p);d.y0-=h;dy+=h}}
+  r.style.transform='translateY('+dy+'px)'}
+function mEnd(){var d=mDrag;if(!d)return;clearTimeout(d.tm);if(!d.on){mDrag=null;return}
+  var ids=[].slice.call(d.r.parentNode.querySelectorAll('.mrow')).map(function(e){return e.getAttribute('data-id')}),moved=false;
+  mList_().forEach(function(x){var i=ids.indexOf(x.id);if(i>=0){if(x.ord!==i)moved=true;x.ord=i}});
+  mDrag=null;save();renderMoney();if(moved)toast('순서를 바꿨어요 ✓')}
+(function(){var box=document.getElementById('mList');
+  box.addEventListener('touchstart',function(e){var r=e.target.closest&&e.target.closest('.mrow');if(!r||e.target.closest('.x')||e.touches.length>1)return;mPress(r,e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  box.addEventListener('touchmove',function(e){if(!mDrag)return;var t=e.touches[0];if(mDrag.on){e.preventDefault();mMove(t.clientY)}else if(Math.abs(t.clientY-mDrag.y0)>8||Math.abs(t.clientX-mDrag.x0)>8)mCancel()},{passive:false});
+  box.addEventListener('touchend',mEnd);box.addEventListener('touchcancel',mEnd);
+  box.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.mrow'))e.preventDefault()});
+  box.addEventListener('mousedown',function(e){var r=e.target.closest&&e.target.closest('.mrow');if(!r||e.button||e.target.closest('.x'))return;mPress(r,e.clientX,e.clientY)});
+  document.addEventListener('mousemove',function(e){if(!mDrag)return;if(mDrag.on){e.preventDefault();mMove(e.clientY)}else if(Math.abs(e.clientY-mDrag.y0)>8||Math.abs(e.clientX-mDrag.x0)>8)mCancel()});
+  document.addEventListener('mouseup',function(){if(mDrag)mEnd()});})();
 /* ───── 기타 ───── */
 function go(p){document.querySelectorAll('.pg').forEach(function(e){e.classList.toggle('on',e.id==='pg-'+p)});
   document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-pg')===p)});
@@ -730,7 +760,7 @@ function renderAll(){renderThemes();renderHome();renderSched();renderCal();if(do
   document.getElementById('setName').value=S.name==='해민'?'':S.name;document.getElementById('setPhone').value=S.phone||'';}
 renderAll();
 /* 새 판이 올라가면 앱을 열 때 저절로 바꿔 끼운다 (아이폰 홈 화면 앱은 옛 화면을 오래 들고 있음) */
-var VER='20261210155045';
+var VER='20261210184532';
 function chkUpd(){if(!/github\.io$/.test(location.hostname)||!window.fetch)return;
   fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(x){
     var m=x.match(/var VER='(\d+)'/);if(m&&m[1]!==VER&&m[1]>VER)location.replace('./?v='+m[1]);}).catch(function(){});}
