@@ -729,7 +729,7 @@ function mSort(a,b){var ma=a.date.slice(0,7),mb=b.date.slice(0,7);if(ma!==mb)ret
 function renderMoney(){var L=mList_().slice().sort(mSort);
   var o=0,n=0,by={};L.forEach(function(x){if(x.io==='in')n+=x.amt;else{o+=x.amt;by[x.cat]=(by[x.cat]||0)+x.amt}});
   var mx=0;for(var k in by)mx=Math.max(mx,by[k]);
-  var h='<div class="mtot"><div style="background:var(--red2)">나간 돈<b>'+won(o)+'</b></div><div style="background:var(--mint2)">들어온 돈<b>'+won(n)+'</b></div><div style="background:var(--main3)">내가 낸 돈<b>'+won(Math.max(o-n,0))+'</b></div></div>';
+  var h='<div class="mtot"><div style="background:var(--red2)">나간 돈<b>'+won(o)+'</b></div><div style="background:var(--mint2)">들어온 돈<b>'+won(n)+'</b></div><div style="background:var(--main3)">남은 돈<b'+(n-o<0?' style="color:#c0392b"':'')+'>'+(n-o<0?'−':'')+won(Math.abs(n-o))+'</b></div></div>';
   if(o){h+='<h3 style="font-size:16px;margin:14px 0 4px">어디에 많이 썼나</h3>';MCAT.out.forEach(function(c){if(by[c[0]])h+='<div class="mbar"><span class="n">'+c[1]+' '+c[0]+'</span><span class="g"><i style="width:'+Math.round(by[c[0]]/mx*100)+'%"></i></span><span class="v">'+won(by[c[0]])+'</span></div>'})}
   else h+='<p class="muted" style="margin:12px 0 0;text-align:center">아직 적은 게 없어요. 위에서 첫 영수증을 적어 보세요 🌷</p>';
   document.getElementById('mSum').innerHTML=h;
@@ -773,7 +773,7 @@ function renderAll(){renderThemes();renderHome();renderSched();renderCal();if(do
   document.getElementById('setName').value=S.name==='해민'?'':S.name;document.getElementById('setPhone').value=S.phone||'';}
 renderAll();
 /* 새 판이 올라가면 앱을 열 때 저절로 바꿔 끼운다 (아이폰 홈 화면 앱은 옛 화면을 오래 들고 있음) */
-var VER='20261210185246';
+var VER='20261211123213';
 function chkUpd(){if(!/github\.io$/.test(location.hostname)||!window.fetch)return;
   fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(x){
     var m=x.match(/var VER='(\d+)'/);if(m&&m[1]!==VER&&m[1]>VER)location.replace('./?v='+m[1]);}).catch(function(){});}
